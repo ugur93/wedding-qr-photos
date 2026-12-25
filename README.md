@@ -30,6 +30,7 @@ A website where wedding guests scan a QR code and share their photos, videos and
 1. [What you need](#1-what-you-need)
 2. [Put your website online](#2-put-your-website-online)
 3. [Make it yours](#3-make-it-yours)
+   - [Use your own domain or a subdomain](#use-your-own-domain-optional)
 4. [Print the QR cards](#4-print-the-qr-cards)
 5. [Test it before the wedding](#5-test-it-before-the-wedding)
 6. [On the day](#6-on-the-day)
@@ -90,7 +91,59 @@ Open your web address with `/admin` at the end, such as `anna-and-james.vercel.a
 
 Under **Wedding details**, press **Edit** to change names, date, greeting, colours and approval. Press **Save**, and guests see it straight away.
 
-To use your own domain, add it to the project on Vercel, set `SITE_URL` to it there and redeploy. Do this **before** you print the QR cards.
+### Use your own domain (optional)
+
+Your free `.vercel.app` address works fine, so you can skip this. If you want your own address, set it up **before you print the QR cards**, because the code contains the address.
+
+**Do you already have a website on your domain, such as a wedding invitation?** You don't need to buy a second one. Put the photo website on a *subdomain*. It's free, and your other website stays as it is, even if it's hosted by another company:
+
+| Address | What guests see |
+|---|---|
+| `example.com` | your invitation, unchanged |
+| `photos.example.com` | this photo website |
+
+Replace `example.com` with your own domain in the steps below. You can use another word than `photos`.
+
+**1. Add the address on Vercel**
+
+1. Sign in to [Vercel](https://vercel.com) and open your photo project.
+2. Go to **Settings → Domains** and add `photos.example.com`. Add only this, not `example.com` itself.
+3. Vercel shows a DNS record of the type **CNAME**. Keep the page open.
+
+**2. Add the record where your domain is managed**
+
+1. Sign in where you bought the domain and open its **DNS** settings. If another company runs your DNS, such as Cloudflare, do this there instead.
+2. Add a new record:
+
+   | Field | What to enter |
+   |---|---|
+   | Type | `CNAME` |
+   | Name (or Host) | `photos` |
+   | Value (or Target) | exactly what Vercel shows you |
+   | TTL | leave it as it is |
+
+3. Save. **Don't change or delete the other records**, because your invitation and email may use them.
+
+**3. Wait until Vercel accepts it**
+
+This often takes a few minutes, but can take longer. Vercel then marks the address as valid and sets up the secure `https://` connection by itself. Open `https://photos.example.com` to check that your photo website appears.
+
+**4. Make the QR code use the new address**
+
+1. On Vercel, go to the photo project's **Settings → Environment Variables**.
+2. Add one with the name `SITE_URL` and the value `https://photos.example.com`, for **Production**.
+3. Put the website online again, so the change takes effect: run `npm run setup` in your project folder, or press **Redeploy** on the latest production deployment on Vercel.
+4. Open `https://photos.example.com/admin/qr` and check that the new address is shown at the top. Now you can print.
+
+The old `.vercel.app` address keeps working. You can also put a button on your invitation that links to `https://photos.example.com`.
+
+**Does Vercel still say "Invalid Configuration"?**
+- The name should usually be only `photos`, not the full address. Some companies want the full `photos.example.com`; follow the hint next to the field.
+- Look for another record named `photos` (type A, AAAA or CNAME). Two records for the same name conflict, so remove the old one if nothing else uses it.
+- On Cloudflare, set the record to **DNS only** (grey cloud).
+- Still waiting? DNS changes can take up to a day or two to reach everyone.
+
+Vercel's own guide: [Add a custom domain](https://vercel.com/docs/domains/working-with-domains/add-a-domain).
 
 ## 4. Print the QR cards
 
@@ -141,6 +194,8 @@ Do this with an iPhone and an Android phone if you can:
 **`npm` is not recognised or not found.** Install [Node.js](https://nodejs.org), then close and reopen the terminal.
 
 **The QR code opens the wrong page.** It was made before the address was final. Open `/admin/qr` on your real website and print it again.
+
+**Can I use the domain of my wedding invitation?** Yes, with a subdomain such as `photos.example.com`. See [Use your own domain](#use-your-own-domain-optional).
 
 **A guest can't record a voice message.** The phone has to allow the microphone. If the page was opened inside another app, such as Instagram, open it in Safari or Chrome.
 
@@ -211,7 +266,7 @@ There are no tables to create: Vercel sets up the database on every deploy (see 
 #### 3. Vercel (website hosting)
 1. Put this folder in a GitHub repository, then **Import** it at https://vercel.com/new.
 2. Under **Environment Variables**, add everything from `.env.example`. At minimum set `ADMIN_PIN`, `SESSION_SECRET` and the Convex and R2 settings. Add `CONVEX_DEPLOY_KEY` for the **Production** environment only.
-3. Deploy. If you add your own domain, set `SITE_URL` to it and redeploy, so the QR code uses it.
+3. Deploy. To use your own domain, see [Use your own domain](#use-your-own-domain-optional).
 
 ### Languages
 
