@@ -31,7 +31,7 @@ export default function DetailsForm({ site }: { site: SiteDetails }) {
       <div className="panel details-line">
         <div>
           <h2>{t.detailsTitle}</h2>
-          <p>{[site.coupleNames, site.weddingDate, t.themeNames[site.theme]].filter(Boolean).join(" · ")}</p>
+          <p>{[site.coupleNames, site.weddingDate, t.themeNames[site.theme], site.thankYou && t.thankYouOn].filter(Boolean).join(" · ")}</p>
         </div>
         <button className="btn btn-rose btn-sm" onClick={() => { setForm(site); setState(""); setOpen(true); }}>{t.editDetails}</button>
       </div>
@@ -54,6 +54,15 @@ export default function DetailsForm({ site }: { site: SiteDetails }) {
         <input type="checkbox" checked={form.requireApproval} onChange={(e) => set({ requireApproval: e.target.checked })} />
         {t.fieldApproval}
       </label>
+      <label className="check">
+        <input type="checkbox" checked={form.thankYou} onChange={(e) => set({ thankYou: e.target.checked })} />
+        {t.fieldThankYou}
+      </label>
+      {form.thankYou && (
+        <label className="field"><span>{t.fieldThankYouMessage}</span>
+          <textarea className="textarea" maxLength={500} placeholder={t.thankYouDefault} value={form.thankYouMessage} onChange={(e) => set({ thankYouMessage: e.target.value })} />
+          <small>{t.fieldThankYouHint}</small></label>
+      )}
       <div className="row">
         <button className="btn btn-rose btn-sm" disabled={state === "saving"}>{t.saveChanges}</button>
         <button type="button" className="btn btn-light btn-sm" onClick={() => setOpen(false)}>{t.close}</button>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PublicConfig } from "@/lib/config";
 import { createPost, fileType, isVideoFile, prepareMedia, uploadBlob } from "@/lib/clientUpload";
+import { useBackToClose } from "@/lib/useBackToClose";
 import type { Kind } from "@/lib/i18n/en";
 import { useT } from "./I18n";
 import { CameraIcon, GalleryIcon, HeartIcon } from "./Icons";
@@ -154,22 +155,7 @@ export default function UploadSheet({
 
   // The phone's back button closes this sheet instead of leaving the site, and nothing picked is lost by accident.
   const unsent = !finished && items.some((i) => i.status !== "done");
-  const canClose = () =>
-    busy ? confirm(t.closeWhileUploading) : !unsent || confirm(t.discardPicked);
-  const canCloseRef = useRef(canClose);
-  canCloseRef.current = canClose;
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  useEffect(() => {
-    if (!history.state?.upload) history.pushState({ upload: true }, "");
-    const onPop = () => {
-      if (canCloseRef.current()) onCloseRef.current();
-      else history.pushState({ upload: true }, "");
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-  const close = () => history.back();
+  const close = useBackToClose(() => (busy ? confirm(t.closeWhileUploading) : !unsent || confirm(t.discardPicked)), onClose);
   function viewGallery() {
     history.replaceState({ reels: true }, ""); // the viewer takes over this step of the back button
     onViewGallery();

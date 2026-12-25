@@ -5,9 +5,10 @@ import { formatBytes, timeAgo } from "@/lib/format";
 import type { SiteDetails } from "@/lib/config";
 import DetailsForm from "./DetailsForm";
 import { LangSwitch, useT } from "./I18n";
+import { StarIcon } from "./Icons";
 
 type AdminPost = Post & { size: number };
-type Filter = "all" | PostStatus;
+type Filter = "all" | PostStatus | "highlights";
 interface Part { part: number; count: number; bytes: number }
 
 export default function AdminPanel({
@@ -18,7 +19,9 @@ export default function AdminPanel({
 }) {
   const t = useT();
   const [openComments, setOpenComments] = useState<string | null>(null);
-  const [posts, setPosts] = useState<AdminPost[]>([]);
+  const [everything, setPosts] = useState<AdminPost[]>([]);
+  const posts = useMemo(() => everything.filter((p) => p.type !== "audio"), [everything]);
+  const voices = useMemo(() => everything.filter((p) => p.type === "audio"), [everything]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>(site.requireApproval ? "pending" : "all");
   const [parts, setParts] = useState<Part[] | null>(null);
@@ -55,6 +58,15 @@ export default function AdminPanel({
     });
   }
 
+  async function setHighlight(id: string, highlight: boolean) {
+    setPosts((list) => list.map((p) => (p.id === id ? { ...p, highlight } : p)));
+    await save(`/api/admin/posts/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ highlight }),
+    });
+  }
+
   async function remove(p: AdminPost) {
     if (!confirm(t.confirmDelete(p.guestName))) return;
     setPosts((list) => list.filter((x) => x.id !== p.id));
@@ -76,11 +88,12 @@ export default function AdminPanel({
     videos: posts.filter((p) => p.type === "video").length,
     pending: posts.filter((p) => p.status === "pending").length,
     hidden: posts.filter((p) => p.status === "hidden").length,
-    guests: new Set(posts.map((p) => p.guestName.trim().toLowerCase())).size,
-    bytes: posts.reduce((s, p) => s + p.size, 0),
-  }), [posts]);
+    highlights: posts.filter((p) => p.highlight).length,
+    guests: new Set(everything.map((p) => p.guestName.trim().toLowerCase())).size,
+    bytes: everything.reduce((s, p) => s + p.size, 0),
+  }), [posts, everything]);
 
-  const shown = filter === "all" ? posts : posts.filter((p) => p.status === filter);
+  const shown = filter === "all" ? posts : filter === "highlights" ? posts.filter((p) => p.highlight) : posts.filter((p) => p.status === filter);
 
   return (
     <main className="admin">
@@ -142,10 +155,27 @@ export default function AdminPanel({
         </div>
       </div>
 
+      {voices.length > 0 && (
+        <div className="panel">
+          <h2>{t.voicesTitle(voices.length)}</h2>
+          <p className="panel-info">{t.voicesInfo}</p>
+          <ul className="voices">
+            {voices.map((p) => (
+              <li key={p.id}>
+                <span><b>{p.guestName}</b> <small>{timeAgo(p.createdAt, t)}</small></span>
+                <audio controls preload="none" src={p.mediaUrl} />
+                <button className="btn btn-danger btn-sm" onClick={() => remove(p)}>{t.delete}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="panel-info">{t.highlightHint}</p>
       <div className="tabs">
-        {(["all", "pending", "approved", "hidden"] as Filter[]).map((f) => (
+        {(["all", "highlights", "pending", "approved", "hidden"] as Filter[]).map((f) => (
           <button key={f} className={`tab ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
-            {f === "all" ? t.filterAll(posts.length) : f === "pending" ? t.filterPending(stats.pending) : f === "hidden" ? t.filterHidden(stats.hidden) : t.filterVisible(posts.length - stats.pending - stats.hidden)}
+            {f === "all" ? t.filterAll(posts.length) : f === "highlights" ? t.filterHighlights(stats.highlights) : f === "pending" ? t.filterPending(stats.pending) : f === "hidden" ? t.filterHidden(stats.hidden) : t.filterVisible(posts.length - stats.pending - stats.hidden)}
           </button>
         ))}
       </div>
@@ -158,6 +188,8 @@ export default function AdminPanel({
         <div className="admin-grid">
           {shown.map((p) => (
             <div className="card" key={p.id}>
+              <button className={`star ${p.highlight ? "on" : ""}`} aria-pressed={p.highlight} aria-label={t.highlight} title={t.highlight}
+                onClick={() => setHighlight(p.id, !p.highlight)}><StarIcon /></button>
               <a className="card-media" href={p.mediaUrl} target="_blank">
                 {p.thumbUrl || p.type === "photo" ? (
                   <img src={p.thumbUrl ?? p.mediaUrl} alt="" loading="lazy" />

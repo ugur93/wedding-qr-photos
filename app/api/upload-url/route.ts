@@ -3,6 +3,7 @@ import { isGuest, unauthorized } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { createUploadUrl, newKey } from "@/lib/storage";
 
+const MAX_VOICE_MB = 20; // recordings stop after two minutes, far below this
 const MB = 1024 * 1024;
 
 /** Step 1 of an upload: the browser asks where to send a file, then PUTs it there directly. */
@@ -17,7 +18,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Empty file" }, { status: 400 });
   }
   const isVideo = contentType.startsWith("video/");
-  const limit = folder === "thumbs" ? 5 * MB : (isVideo ? config.maxVideoMb : config.maxImageMb) * MB;
+  const isVoice = contentType.startsWith("audio/");
+  const limit = folder === "thumbs" ? 5 * MB : (isVoice ? MAX_VOICE_MB : isVideo ? config.maxVideoMb : config.maxImageMb) * MB;
   if (size > limit) {
     return NextResponse.json(
       { error: `File is too big (max ${Math.round(limit / MB)} MB${isVideo ? " for videos" : ""})` },

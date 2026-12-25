@@ -1,4 +1,5 @@
-export type MediaType = "photo" | "video";
+/** "audio" is a voice message: only the couple can hear it. */
+export type MediaType = "photo" | "video" | "audio";
 export type PostStatus = "approved" | "pending" | "hidden";
 
 /** A post as stored in the database. */
@@ -14,6 +15,7 @@ export interface PostRecord {
   size: number;
   likes: number;
   status: PostStatus;
+  highlight?: boolean;
   created_at: string;
 }
 
@@ -30,6 +32,8 @@ export interface Post {
   likes: number;
   commentCount: number;
   status: PostStatus;
+  /** Picked by the couple. */
+  highlight: boolean;
   createdAt: string;
 }
 

@@ -51,6 +51,9 @@ export interface SiteDetails {
   welcomeMessage: string;
   theme: Theme;
   requireApproval: boolean;
+  /** After the wedding: the guest page says thank you and puts the highlights first. */
+  thankYou: boolean;
+  thankYouMessage: string;
 }
 
 /** Settings that are safe to send to the browser. */
@@ -59,6 +62,8 @@ export function publicConfig(site: SiteDetails) {
     coupleNames: site.coupleNames,
     weddingDate: site.weddingDate,
     welcomeMessage: site.welcomeMessage,
+    thankYou: site.thankYou,
+    thankYouMessage: site.thankYouMessage,
     coverImageUrl: config.coverImageUrl,
     requireApproval: site.requireApproval,
     maxImageMb: config.maxImageMb,

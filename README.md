@@ -1,39 +1,69 @@
-# Wedding Moments – QR photo & video sharing
+# Wedding QR photos
 
-Guests scan a QR code and can then:
+A website where wedding guests scan a QR code and share their photos, videos and wishes. No app, no account. You host your own copy, so everything stays in your own accounts.
 
-- upload photos and videos, from their phone or straight from the camera, with no app or account needed
-- add a message to each photo or video
-- swipe through everything in a full-screen, Reels-style feed (videos autoplay, double-tap to like, tap for sound)
-
-The couple gets:
-
-- an **admin page** (`/admin`) to hide, approve or delete posts, see stats, and **download everything as ZIP files** together with a guestbook of all the messages
-- a **QR card designer** (`/admin/qr`) with five designs, your own texts, and table cards or an A4 sign to print
-- a **live slideshow** for the reception TV or projector (`/slideshow`), where new uploads appear within about 15 seconds
+**[Try the live demo](https://ugur93.github.io/wedding-qr-photos/)** (made-up photos; nothing you add leaves your browser)
 
 ![The guest page, sharing a photo, and the full-screen viewer](docs/screens.jpg)
 
 ![Five QR card designs: classic, flowers, arch, bold and simple frame](docs/cards.jpg)
 
-## Try it on your computer (no accounts needed)
+![The live slideshow, with hearts floating up when guests like a photo](docs/slideshow.jpg)
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+## What it does
+
+**Your guests can**
+- share photos and videos from their phone or straight from the camera, with a message
+- leave a **voice message** that only you can hear
+- swipe through everything full screen, like Reels, with likes and comments
+- use it in English, Turkish or Norwegian, chosen automatically
+
+**You get**
+- an **admin page** to change names, date and colours, approve or hide posts, and pick **highlights**
+- a **QR card designer** with five designs, for table cards or an A4 sign
+- a **live slideshow** for the TV or projector, where new photos appear by themselves and hearts float up when guests like something
+- a **thank-you page** to switch on after the wedding
+- a **download** of every photo, video, voice message and wish
+
+## Contents
+
+1. [What you need](#1-what-you-need)
+2. [Put your website online](#2-put-your-website-online)
+3. [Make it yours](#3-make-it-yours)
+4. [Print the QR cards](#4-print-the-qr-cards)
+5. [Test it before the wedding](#5-test-it-before-the-wedding)
+6. [On the day](#6-on-the-day)
+7. [After the wedding](#7-after-the-wedding)
+8. [Problems and answers](#problems-and-answers)
+9. [For developers](#for-developers): try it locally, settings, setting it up by hand, languages, how it works
+
+## 1. What you need
+
+- A computer (Windows, Mac or Linux) with [Node.js](https://nodejs.org) 20 or newer. Choose the version marked LTS and install it like any other program.
+- About 15 minutes. You don't write any code.
+- Three accounts. The setup helps you create them:
+
+| Account | What it's for | Cost |
+|---|---|---|
+| [Convex](https://convex.dev) | names, messages, likes and comments | free plan |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/) | photos, videos and voice messages | first 10 GB free, but a payment card is needed |
+| [Vercel](https://vercel.com) | the website itself | free plan for personal use |
+
+10 GB is roughly 5,000 photos, or fewer if guests share many videos. Check each company's current prices and limits before a very large wedding.
+
+## 2. Put your website online
+
+**Get the files.** On the [project page](https://github.com/ugur93/wedding-qr-photos), press **Code → Download ZIP** and unzip it. Or, if you use Git:
 
 ```bash
-npm install
+git clone https://github.com/ugur93/wedding-qr-photos.git
 ```
 
-```bash
-npm run dev
-```
+**Open a terminal in that folder.**
+- Windows: open the folder, click the address bar, type `cmd` and press Enter.
+- Mac: open the Terminal app, type `cd ` (with a space), drag the folder into the window and press Enter.
 
-Open http://localhost:3000 for the guest page and http://localhost:3000/admin (PIN `changeme`) for the admin page.
-Without the cloud settings, the app runs in **demo mode** and saves files in the `.data/` folder.
-
-## Put your own copy online
-
-You need a computer with [Node.js](https://nodejs.org) 20 or newer, and about 15 minutes. You don't need to write any code.
+**Run these two commands**, one at a time:
 
 ```bash
 npm install
@@ -43,30 +73,104 @@ npm install
 npm run setup
 ```
 
-The setup asks for your names, date and colours, then opens a browser window where you sign in to (or create) three accounts:
+The setup then guides you:
 
-| Account | What it's for | Cost |
-|---|---|---|
-| [Convex](https://convex.dev) | names, messages, likes and comments | free plan |
-| [Cloudflare R2](https://developers.cloudflare.com/r2/) | photos and videos | first 10 GB free, but a payment card is needed |
-| [Vercel](https://vercel.com) | the website itself | free plan for personal use |
+1. **Your wedding:** names, date, colours, whether you want to approve photos first, and a PIN for your admin page. **Write the PIN down.** It also asks for a short name, which becomes your web address, such as `anna-and-james.vercel.app`.
+2. **Database:** a browser window opens where you sign in to Convex or create an account.
+3. **Photo storage:** you sign in to Cloudflare. The first time, you switch on R2 there and add a card. Then you create one key and copy its two parts into the terminal; the setup shows you where to click.
+4. **Website:** you sign in to Vercel, and a minute or two later your website is online.
 
-It creates everything in your accounts, generates the passwords and puts the website online. **One step is by hand:** copying a storage key from Cloudflare. The setup shows you where.
+You can stop at any time. Run `npm run setup` again and it carries on where you left off.
 
-You can stop at any time and run it again to continue, or run it again later to change your admin PIN.
+> **Keep `.setup.json` private.** The setup saves your answers and keys in this file, on your computer only. Don't share it or upload it anywhere.
 
-**To change names, date, greeting or colours, open `/admin` on your website** and choose Edit. Guests see the change straight away. Your answers and keys are saved in `.setup.json` on your computer. Keep that file private.
+## 3. Make it yours
 
-Stuck? Open this folder in an AI coding assistant such as [Claude Code](https://claude.com/claude-code) and ask it to help you run `npm run setup`. Don't paste your keys into the chat.
+Open your web address with `/admin` at the end, such as `anna-and-james.vercel.app/admin`, and type your PIN.
 
-### Before the big day
-- Open `/admin/qr`, check that the address is correct, and **print the cards**. You can pick a design, colours and QR style, and edit every text. To use Canva or Word instead, download just the QR code there (PNG or SVG).
-- Do a test run with your own phone, both iPhone and Android if you can. Upload a photo and a video, then delete them in `/admin`.
-- Open `/slideshow` on the laptop connected to the TV, and click once to go full screen.
+Under **Wedding details**, press **Edit** to change names, date, greeting, colours and approval. Press **Save**, and guests see it straight away.
 
-## Settings
+To use your own domain, add it to the project on Vercel, set `SITE_URL` to it there and redeploy. Do this **before** you print the QR cards.
 
-Names, date, greeting, colours and approval can be changed in `/admin`. What you save there replaces the values below.
+## 4. Print the QR cards
+
+1. In `/admin`, press **QR cards**.
+2. Check that the address shown at the top is your real one. The code opens exactly that address.
+3. Choose the language, a design, colours and the QR style. Change any text, or empty a field to leave it out.
+4. Choose four table cards per page or one large A4 sign, then press **Print or save as PDF**.
+
+Prefer Canva or Word? Download just the QR code on the same page (PNG, or SVG for print shops). Keep the white border and print it at least 3 × 3 cm.
+
+**Print one page first and scan it with two different phones** before you print the rest.
+
+## 5. Test it before the wedding
+
+Do this with an iPhone and an Android phone if you can:
+
+- [ ] Scan the printed code with the normal camera
+- [ ] Share a photo and a video with a message
+- [ ] Record a voice message, and listen to it in `/admin`
+- [ ] Like and comment on something
+- [ ] Open `/slideshow` on the computer you'll use at the venue
+- [ ] Check that phones have mobile signal or Wi-Fi in the room
+- [ ] Delete your test posts in `/admin`
+
+## 6. On the day
+
+**Cards:** put one on every table and a sign near the entrance. A short announcement helps more than anything: "Scan the card on your table and share your photos!"
+
+**Slideshow:** connect a computer to the TV or projector, open your address with `/slideshow` and click once for full screen. New photos come up next by themselves. Videos play without sound, and voice messages are never shown.
+
+**Something you don't want shown?** Open `/admin` on your phone and press **Hide** or **Delete**. If you'd rather check everything first, switch on approval under **Wedding details**.
+
+**What guests do:** scan the code, press **Share photos & videos**, choose their pictures and press **Share**. They need to keep the page open until it says the photos have been shared.
+
+## 7. After the wedding
+
+1. **Pick highlights:** in `/admin`, tap the star on your favourites. They appear at the top of the guest page.
+2. **Say thank you:** under **Wedding details → Edit**, tick **The wedding is over** and write a message. Your highlights now come first. Guests can still add photos they forgot.
+3. **Download everything:** press **Prepare download**. Large collections come in ZIP files of about 1 GB. They include your voice messages and a guestbook with every message and comment. You can put the files on Google Drive or a USB stick.
+4. **Take it down when you're done:** check your download first, because this can't be undone. Then delete the project on Vercel, the bucket on Cloudflare and the project on Convex.
+
+## Problems and answers
+
+**I forgot the admin PIN, or want to change it.** Run `npm run setup` again in the same folder and answer yes to "Change your admin PIN?".
+
+**The setup stopped with an error.** Read the last message, then run `npm run setup` again; nothing is lost. Still stuck? Open the folder in an AI coding assistant such as [Claude Code](https://claude.com/claude-code) and ask for help, or [open an issue](https://github.com/ugur93/wedding-qr-photos/issues). Never paste your keys or `.setup.json`.
+
+**`npm` is not recognised or not found.** Install [Node.js](https://nodejs.org), then close and reopen the terminal.
+
+**The QR code opens the wrong page.** It was made before the address was final. Open `/admin/qr` on your real website and print it again.
+
+**A guest can't record a voice message.** The phone has to allow the microphone. If the page was opened inside another app, such as Instagram, open it in Safari or Chrome.
+
+**A guest's upload fails.** Usually it's the signal. Uploads retry by themselves, and the guest can press **Try again**. Photos can be up to 25 MB and videos up to 200 MB.
+
+**A video or voice message won't play on one device.** iPhones and Android phones record in different formats, and some older devices can't play all of them. The file is still in your download.
+
+**Who can see the photos?** Anyone with your link. The site asks search engines not to list it. For more privacy, set an event PIN (`EVENT_PIN`) that guests type in. Voice messages are shown only in your admin page.
+
+**How do I get a newer version?** Download the new files into a new folder, copy your `.setup.json` into it, and run `npm install` and `npm run setup`. With Git: `git pull`, then the same two commands. Your photos and details stay as they are.
+
+## For developers
+
+### Try it on your computer
+
+No accounts needed:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000 for the guest page and http://localhost:3000/admin (PIN `changeme`) for the admin page. Without the cloud settings, everything is saved in the `.data/` folder.
+
+### Settings
+
+These environment variables are the starting values (see `.env.example`). What is saved in `/admin` replaces the names, date, greeting, colours and approval.
 
 | Setting | What it does |
 |---|---|
@@ -79,22 +183,13 @@ Names, date, greeting, colours and approval can be changed in `/admin`. What you
 | `REQUIRE_APPROVAL` | `true` keeps each upload hidden until you approve it in `/admin` |
 | `MAX_IMAGE_MB`, `MAX_VIDEO_MB` | Upload size limits (defaults: 25 MB and 200 MB) |
 
-## How it works
+After changing a variable on Vercel, redeploy.
 
-- **Uploads go straight from the phone to R2** through a short-lived signed link, so large videos never pass through the website. The signed link fixes the file size, so a guest can't sneak in a bigger file.
-- **Photos are shrunk on the phone** to a maximum of 2560 px JPEG before uploading. This makes uploads 3–10× faster on venue Wi-Fi, and iPhone HEIC photos become JPEGs that every phone can display. A small thumbnail is made for the grid, and a still frame for videos.
-- Uploads go **one at a time and retry automatically** up to 5 times, and each item can be retried by hand.
-- **Privacy:** the site tells search engines not to index it, and file names are random IDs. For extra protection, set `EVENT_PIN`. Media links on R2 are public but impossible to guess.
-
-## Downloading everything after the wedding
-In `/admin`, click **Prepare download**. Large collections are split into ZIP parts of about 1 GB, and each ZIP includes `guestbook.txt` and `guestbook.csv`, with every message and the comments under each photo.
-For a very large collection (50 GB or more), you can also copy the whole bucket with [rclone](https://rclone.org) or the Cloudflare dashboard.
-
-## Setting it up by hand
+### Setting it up by hand
 
 Use this if you prefer the dashboards, or want Vercel to update from your own GitHub repository.
 
-### 1. Convex (database)
+#### 1. Convex (database)
 1. Create a free account at https://convex.dev and create a project, e.g. `wedding`.
 2. Switch to the project's **Production** deployment and open **Settings**.
 3. Under **Environment Variables**, add `DATABASE_SECRET` with a long random text. Put the same value on Vercel later. It stops anyone but your website from reading or changing the data.
@@ -102,7 +197,7 @@ Use this if you prefer the dashboards, or want Vercel to update from your own Gi
 
 There are no tables to create: Vercel sets up the database on every deploy (see `vercel.json`).
 
-### 2. Cloudflare R2 (photo and video storage)
+#### 2. Cloudflare R2 (photo and video storage)
 1. In the Cloudflare dashboard, open **R2** and create a bucket, e.g. `wedding-media`.
 2. In the bucket's **Settings**:
    - Under **Public access**, enable the **r2.dev subdomain**, or connect your own domain. Copy that URL into `R2_PUBLIC_URL`.
@@ -113,21 +208,48 @@ There are no tables to create: Vercel sets up the database on every deploy (see 
      ```
 3. Go to **R2 → Manage API tokens → Create token** and choose **Object Read & Write** for this bucket. Copy the **Access Key ID**, the **Secret Access Key** and your **Account ID**.
 
-### 3. Vercel (website hosting)
+#### 3. Vercel (website hosting)
 1. Put this folder in a GitHub repository, then **Import** it at https://vercel.com/new.
 2. Under **Environment Variables**, add everything from `.env.example`. At minimum set `ADMIN_PIN`, `SESSION_SECRET` and the Convex and R2 settings. Add `CONVEX_DEPLOY_KEY` for the **Production** environment only.
 3. Deploy. If you add your own domain, set `SITE_URL` to it and redeploy, so the QR code uses it.
 
-## Languages
-The website is in English, Turkish and Norwegian (guest page, admin, slideshow and QR cards). It uses, in this order: the guest's own choice (switcher at the top), Turkish or Norwegian in the phone's language list, the phone's region, the country the guest is connecting from (on Vercel; no GPS or permission prompt), then English. Texts are in `lib/i18n/`.
-Choose the language on `/admin/qr` before printing the cards.
+### Languages
 
-## Good to know
-- New photos and comments appear within a second or two through Convex. If that connection drops, the 20-second refresh still works.
-- The database code is in `convex/`. To work on it, run `npx convex dev` next to `npm run dev`, and set the secret with `npx convex env set DATABASE_SECRET ...`.
-- iPhone videos are often HEVC `.mov` files. They play on iPhones, Macs and most modern Android phones, but some older Android or Windows browsers can't play them. Photos are not affected.
-- Uploads continue only while the guest keeps the page open. The button says so while it's uploading.
-- The feed checks for new posts every 20 seconds. While a guest is swiping, new posts wait behind a "↑ N new" button so the feed doesn't jump under their finger.
+Texts are in `lib/i18n/`. The website uses, in this order: the guest's own choice, Turkish or Norwegian in the phone's language list, the phone's region, the country the guest connects from (on Vercel; no GPS or permission prompt), then English.
+
+To add a language, copy `en.ts`, translate it, and add it to `index.ts` and `detect.ts`. TypeScript points out anything that's missing.
+
+### How it works
+
+- **Uploads go straight from the phone to R2** through a short-lived signed link, so large videos never pass through the website. The signed link fixes the file size, so a guest can't sneak in a bigger file.
+- **Photos are shrunk on the phone** to a maximum of 2560 px JPEG before uploading. This makes uploads 3–10× faster on venue Wi-Fi, and iPhone HEIC photos become JPEGs that every phone can display. A small thumbnail is made for the grid, and a still frame for videos.
+- Uploads go **one at a time and retry automatically** up to 5 times, and each item can be retried by hand.
+- **Privacy:** the site tells search engines not to index it, and file names are random IDs. For extra protection, set `EVENT_PIN`. Media links on R2 are public but impossible to guess.
+- **Live updates:** new posts and hearts arrive through Convex within a second or two. If that connection drops, pages still refresh every 15 to 20 seconds.
+- **While a guest is swiping**, new posts wait behind a "↑ N new" button so nothing jumps under their finger.
+
+### Where things are
+
+| Folder | What's in it |
+|---|---|
+| `app/` | pages and API routes (Next.js) |
+| `components/` | the guest page, viewer, admin, slideshow and card designer |
+| `convex/` | the database; run `npx convex dev` next to `npm run dev` to work on it |
+| `lib/` | storage, settings, languages and helpers |
+| `setup/` | the script behind `npm run setup` |
+| `demo/` | the live demo: the same pages with a pretend server in the browser |
+
+### The live demo
+
+```bash
+npm run demo
+```
+
+This builds the demo as plain files in `.demo/out`. In this repository, `.github/workflows/demo.yml` publishes it to GitHub Pages after every change. GitHub Pages can only host the demo; the real website needs a server.
+
+### Contributing
+
+Ideas, translations and fixes are welcome: [open an issue](https://github.com/ugur93/wedding-qr-photos/issues) or a pull request. Run `npm run typecheck` and `npm run build` first, and never commit photos of real guests or any keys.
 
 ## License
 

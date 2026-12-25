@@ -1,6 +1,6 @@
 // File storage: Cloudflare R2 in production, a local ./.data folder for trying it out.
 import { randomUUID } from "crypto";
-import { createReadStream, promises as fs } from "fs";
+import { promises as fs } from "fs";
 import path from "path";
 import { Readable } from "stream";
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -22,6 +22,9 @@ const CONTENT_TYPES: Record<string, string> = {
   "video/webm": "webm",
   "video/x-m4v": "m4v",
   "video/3gpp": "3gp",
+  "audio/mp4": "m4a",
+  "audio/webm": "weba",
+  "audio/ogg": "ogg",
 };
 const EXT_TO_TYPE = Object.fromEntries(Object.entries(CONTENT_TYPES).map(([t, e]) => [e, t]));
 EXT_TO_TYPE.jpeg = "image/jpeg";
@@ -36,7 +39,7 @@ export function contentTypeForKey(key: string): string {
 }
 
 /** Keys look like uploads/<uuid>.jpg or thumbs/<uuid>.jpg. Anything else is rejected. */
-const KEY_RE = /^(uploads|thumbs)\/[0-9a-f-]{36}\.(jpg|png|webp|gif|heic|heif|mp4|mov|webm|m4v|3gp)$/;
+const KEY_RE = /^(uploads|thumbs)\/[0-9a-f-]{36}\.(jpg|png|webp|gif|heic|heif|mp4|mov|webm|m4v|3gp|m4a|weba|ogg)$/;
 export function isValidKey(key: string, folder?: "uploads" | "thumbs"): boolean {
   return KEY_RE.test(key) && (!folder || key.startsWith(folder + "/"));
 }
@@ -96,7 +99,8 @@ export async function readObject(key: string): Promise<Readable> {
     const res = await client().send(new GetObjectCommand({ Bucket: config.r2Bucket, Key: key }));
     return res.Body as Readable;
   }
-  return createReadStream(path.join(LOCAL_DIR, key));
+  // Opening it first makes a missing file fail here, instead of halfway through a download.
+  return (await fs.open(path.join(LOCAL_DIR, key))).createReadStream();
 }
 
 export async function deleteObject(key: string): Promise<void> {

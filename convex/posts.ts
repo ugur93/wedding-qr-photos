@@ -64,6 +64,9 @@ export const like = mutation({
     const post = postId && (await ctx.db.get(postId));
     if (!post) return null;
     await ctx.db.patch(post._id, { likes: post.likes + 1 });
+    const hearts = await ctx.db.query("hearts").first();
+    if (hearts) await ctx.db.patch(hearts._id, { count: hearts.count + 1 });
+    else await ctx.db.insert("hearts", { count: 1 });
     return post.likes + 1;
   },
 });
@@ -75,6 +78,18 @@ export const setStatus = mutation({
     const postId = ctx.db.normalizeId("posts", id);
     if (!postId || !(await ctx.db.get(postId))) return false;
     await ctx.db.patch(postId, { status });
+    await bumpRevision(ctx);
+    return true;
+  },
+});
+
+export const setHighlight = mutation({
+  args: { secret: v.string(), id: v.string(), highlight: v.boolean() },
+  handler: async (ctx, { secret, id, highlight }) => {
+    requireServer(secret);
+    const postId = ctx.db.normalizeId("posts", id);
+    if (!postId || !(await ctx.db.get(postId))) return false;
+    await ctx.db.patch(postId, { highlight });
     await bumpRevision(ctx);
     return true;
   },

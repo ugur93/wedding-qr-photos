@@ -29,17 +29,20 @@ export async function POST(req: Request) {
   const size = await statObject(mediaKey);
   if (size === null) return NextResponse.json({ error: "Upload not found, please try again" }, { status: 400 });
 
+  const kind = contentTypeForKey(mediaKey).split("/")[0];
+  const type = kind === "video" || kind === "audio" ? kind : "photo";
   const dim = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 && (v as number) < 20000 ? (v as number) : null);
   const rec = await db.create({
     guest_name: guestName,
     message,
-    type: contentTypeForKey(mediaKey).startsWith("video/") ? "video" : "photo",
+    type,
     media_key: mediaKey,
     thumb_key: thumbKey && (await statObject(thumbKey)) !== null ? thumbKey : null,
     width: dim(b.width),
     height: dim(b.height),
     size,
-    status: (await getSite()).requireApproval && !(await isAdmin()) ? "pending" : "approved",
+    // Voice messages go only to the couple, so there is nothing to approve.
+    status: type !== "audio" && (await getSite()).requireApproval && !(await isAdmin()) ? "pending" : "approved",
   });
   return NextResponse.json({ post: toPost(rec) });
 }

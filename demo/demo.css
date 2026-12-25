@@ -1,0 +1,4 @@
+.demo-bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 8px 20px; background: #222; color: #fff; font-size: 14px; }
+.demo-bar span { margin-right: auto; }
+.demo-bar a, .demo-bar button { color: #fff; background: none; border: 0; padding: 6px 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.demo-bar a[aria-current] { text-decoration: none; font-weight: 700; }

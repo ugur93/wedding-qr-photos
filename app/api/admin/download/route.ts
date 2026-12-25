@@ -38,6 +38,8 @@ function fileName(p: PostRecord, index: number): string {
   return `${String(index + 1).padStart(4, "0")}_${when}_${name}.${ext}`;
 }
 
+const zipPath = (p: PostRecord, i: number) => `${p.type === "audio" ? "voice-messages" : "media"}/${fileName(p, i)}`;
+
 function csvCell(v: string) {
   return `"${v.replace(/"/g, '""')}"`;
 }
@@ -117,7 +119,7 @@ export async function GET(req: Request) {
         const stream = await readObject(p.media_key);
         await new Promise<void>((resolve, reject) => {
           stream.once("end", resolve).once("error", reject);
-          zip.append(stream, { name: `media/${fileName(p, i)}`, date: new Date(p.created_at) });
+          zip.append(stream, { name: zipPath(p, i), date: new Date(p.created_at) });
         });
       } catch (e) {
         zip.append(`Could not read ${p.media_key}: ${e}`, { name: `errors/${fileName(p, i)}.txt` });

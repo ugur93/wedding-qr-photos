@@ -31,6 +31,15 @@ export const ChatIcon = (p: P) => (
 export const CommentIcon = (p: P) => (
   <svg {...base} {...p}><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 20l1.1-4.2A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" /></svg>
 );
+export const MicIcon = (p: P) => (
+  <svg {...base} {...p}><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>
+);
+export const StopIcon = (p: P) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" {...p}><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+);
+export const StarIcon = (p: P) => (
+  <svg {...base} {...p}><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z" /></svg>
+);
 export const PlusIcon = (p: P) => (
   <svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>
 );

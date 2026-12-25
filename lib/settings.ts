@@ -19,6 +19,8 @@ export function cleanSite(input: unknown): Partial<SiteDetails> {
     welcomeMessage: text(s.welcomeMessage, 300),
     theme: oneOf(THEMES, s.theme),
     requireApproval: typeof s.requireApproval === "boolean" ? s.requireApproval : undefined,
+    thankYou: typeof s.thankYou === "boolean" ? s.thankYou : undefined,
+    thankYouMessage: text(s.thankYouMessage, 500),
   });
 }
 
@@ -50,6 +52,8 @@ export const getSite = async (): Promise<SiteDetails> => ({
   welcomeMessage: config.welcomeMessage,
   theme: config.theme,
   requireApproval: config.requireApproval,
+  thankYou: false,
+  thankYouMessage: "",
   ...cleanSite((await saved()).site),
 });
 

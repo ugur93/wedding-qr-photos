@@ -5,8 +5,9 @@ import type { Post } from "@/lib/types";
 import { useLive } from "@/lib/useLive";
 import Reels from "./Reels";
 import UploadSheet from "./UploadSheet";
+import VoiceSheet from "./VoiceSheet";
 import { LangSwitch, useT } from "./I18n";
-import { CameraIcon, ChatIcon, PlayIcon, PlusIcon } from "./Icons";
+import { CameraIcon, ChatIcon, MicIcon, PlayIcon, PlusIcon } from "./Icons";
 
 const LIKED_KEY = "wq_liked";
 const POLL_MS = 20000;
@@ -19,7 +20,9 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
   const [waiting, setWaiting] = useState<Post[] | null>(null); // newer list held back while swiping
   const [reelsAt, setReelsAt] = useState<number | null>(null);
   const [reelsKey, setReelsKey] = useState(0);
+  const [onlyHighlights, setOnlyHighlights] = useState(false); // which posts the viewer goes through
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [liked, setLiked] = useState<Set<string>>(new Set());
 
   // The floating button only appears once the big one has scrolled away.
@@ -96,9 +99,21 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
     if (!waiting) return;
     setPosts(waiting);
     setWaiting(null);
-    setReelsAt(0);
+    openReels(0);
     setReelsKey((k) => k + 1);
   }
+
+  const highlights = posts.filter((p) => p.highlight);
+  const inViewer = onlyHighlights ? highlights : posts;
+  const openReels = (i: number, best = false) => { setOnlyHighlights(best); setReelsAt(i); };
+  // After the wedding the couple's favourites come first.
+  const best = cfg.thankYou && highlights.length > 0;
+  const prints = best ? highlights : posts;
+  const shareButton = (
+    <button className={`btn ${cfg.thankYou ? "btn-light" : "btn-rose"}`} onClick={() => setUploadOpen(true)}>
+      <PlusIcon className="" /> {t.shareCta}
+    </button>
+  );
 
   const newCount = waiting ? waiting.filter((p) => !posts.some((q) => q.id === p.id)).length : 0;
 
@@ -119,26 +134,28 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
           <div className="hero-text">
             <h1>{cfg.coupleNames}</h1>
             {cfg.weddingDate && <p className="hero-date">{cfg.weddingDate}</p>}
-            <p className="hero-msg">{cfg.welcomeMessage || t.welcomeDefault}</p>
+            <p className="hero-msg">{cfg.thankYou ? cfg.thankYouMessage || t.thankYouDefault : cfg.welcomeMessage || t.welcomeDefault}</p>
             <div className="hero-actions" ref={actionsRef}>
-              <button className="btn btn-rose" onClick={() => setUploadOpen(true)}>
-                <PlusIcon className="" /> {t.shareCta}
-              </button>
+              {!cfg.thankYou && shareButton}
               {posts.length > 0 && (
-                <button className="btn btn-light" onClick={() => setReelsAt(0)}>
-                  <PlayIcon className="" /> {t.watchAll(posts.length)}
+                <button className={`btn ${cfg.thankYou ? "btn-rose" : "btn-light"}`} onClick={() => openReels(0, best)}>
+                  <PlayIcon className="" /> {best ? t.watchHighlights(highlights.length) : t.watchAll(posts.length)}
                 </button>
               )}
+              {cfg.thankYou && shareButton}
+              <button className="btn btn-light" onClick={() => setVoiceOpen(true)}>
+                <MicIcon className="" /> {t.voiceCta}
+              </button>
             </div>
           </div>
           {!cfg.coverImageUrl && (
             // The newest photos as a stack of prints; empty ones invite the first guests to fill them.
             <div className="prints" aria-hidden>
               {[1, 2, 0].map((i) => {
-                const p = posts[i];
+                const p = prints[i];
                 const src = p && (p.thumbUrl ?? (p.type === "photo" ? p.mediaUrl : null));
                 return (
-                  <div key={i} className={`print print-${i}`} onClick={() => (p ? setReelsAt(i) : setUploadOpen(true))}>
+                  <div key={i} className={`print print-${i}`} onClick={() => (p ? openReels(i, best) : setUploadOpen(true))}>
                     {src ? <img src={src} alt="" /> : <CameraIcon />}
                   </div>
                 );
@@ -148,18 +165,26 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
         </div>
       </header>
 
+      {highlights.length > 0 && (
+        <section className="highlights">
+          <h2 className="gallery-title">{t.highlightsTitle}</h2>
+          <div className="highlights-row">
+            {highlights.map((p, i) => (
+              <button key={p.id} className="highlight" onClick={() => openReels(i, true)} aria-label={t.postFrom(p.guestName)}>
+                <Preview post={p} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {posts.length > 0 ? (
         <>
           <h2 className="gallery-title">{t.momentsShared(posts.length)}</h2>
           <div className="grid">
             {posts.map((p, i) => (
-              <button key={p.id} className="tile" onClick={() => setReelsAt(i)} aria-label={t.postFrom(p.guestName)}>
-                {p.thumbUrl || p.type === "photo" ? (
-                  <img src={p.thumbUrl ?? p.mediaUrl} alt="" loading="lazy" />
-                ) : (
-                  <video src={p.mediaUrl + "#t=0.1"} muted playsInline preload="metadata" />
-                )}
-                {p.type === "video" && <PlayIcon className="tile-badge" />}
+              <button key={p.id} className="tile" onClick={() => openReels(i)} aria-label={t.postFrom(p.guestName)}>
+                <Preview post={p} />
                 {p.commentCount > 0 && <span className="tile-msg"><ChatIcon />{p.commentCount}</span>}
               </button>
             ))}
@@ -171,17 +196,17 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
         </div>
       )}
 
-      {reelsAt === null && !uploadOpen && !actionsVisible && (
+      {reelsAt === null && !uploadOpen && !voiceOpen && !actionsVisible && (
         <button className="btn btn-rose fab" onClick={() => setUploadOpen(true)}>
           <PlusIcon className="" /> {t.share}
         </button>
       )}
 
-      {reelsAt !== null && posts.length > 0 && (
+      {reelsAt !== null && inViewer.length > 0 && (
         <Reels
           key={reelsKey}
-          posts={posts}
-          startIndex={Math.min(reelsAt, posts.length - 1)}
+          posts={inViewer}
+          startIndex={Math.min(reelsAt, inViewer.length - 1)}
           liked={liked}
           onLike={onLike}
           onCommentAdded={onCommentAdded}
@@ -198,9 +223,24 @@ export default function GuestApp({ cfg, initialPosts }: { cfg: PublicConfig; ini
           cfg={cfg}
           onClose={() => setUploadOpen(false)}
           onUploaded={() => refresh(true)}
-          onViewGallery={() => { setUploadOpen(false); setReelsAt(0); }}
+          onViewGallery={() => { setUploadOpen(false); openReels(0); }}
         />
       )}
+      {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} />}
     </main>
+  );
+}
+
+/** What a post looks like in the gallery. */
+function Preview({ post }: { post: Post }) {
+  return (
+    <>
+      {post.thumbUrl || post.type === "photo" ? (
+        <img src={post.thumbUrl ?? post.mediaUrl} alt="" loading="lazy" />
+      ) : (
+        <video src={post.mediaUrl + "#t=0.1"} muted playsInline preload="metadata" />
+      )}
+      {post.type === "video" && <PlayIcon className="tile-badge" />}
+    </>
   );
 }

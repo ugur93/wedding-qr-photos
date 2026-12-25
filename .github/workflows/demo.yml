@@ -1,0 +1,36 @@
+# Publishes the live demo to GitHub Pages after every change.
+# Needs Settings > Pages > Source: "GitHub Actions". To use it in your own copy, change the repository name below.
+name: Live demo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  demo:
+    if: github.repository == 'ugur93/wedding-qr-photos'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run demo
+        env:
+          DEMO_URL: https://ugur93.github.io/wedding-qr-photos/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .demo/out
+      - id: deploy
+        uses: actions/deploy-pages@v4

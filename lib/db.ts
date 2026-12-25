@@ -8,17 +8,19 @@ import { config, useConvex } from "./config";
 import { publicUrl } from "./storage";
 import type { Comment, CommentRecord, Post, PostRecord, PostStatus } from "./types";
 
-export type NewPost = Omit<PostRecord, "id" | "likes" | "created_at">;
+export type NewPost = Omit<PostRecord, "id" | "likes" | "highlight" | "created_at">;
 export type NewComment = Omit<CommentRecord, "id" | "created_at">;
 /** Posts carry how many comments they have when read from the database. */
 export type PostWithCount = PostRecord & { comment_count?: number };
 
 interface Db {
+  /** Everything, or only what guests may see: approved, and no voice messages. */
   list(includeAll: boolean): Promise<PostWithCount[]>;
   get(id: string): Promise<PostRecord | null>;
   create(p: NewPost): Promise<PostRecord>;
   like(id: string): Promise<number | null>;
   setStatus(id: string, status: PostStatus): Promise<boolean>;
+  setHighlight(id: string, highlight: boolean): Promise<boolean>;
   remove(id: string): Promise<PostRecord | null>;
   listComments(postId: string): Promise<CommentRecord[]>;
   allComments(): Promise<CommentRecord[]>;
@@ -38,10 +40,12 @@ const secret = config.databaseSecret;
 const LIST_MS = 60_000;
 let cached: { revision: number; at: number; posts: Promise<PostWithCount[]> } | null = null;
 
+const forGuests = (posts: PostWithCount[]) => posts.filter((p) => p.type !== "audio");
+
 async function visiblePosts(): Promise<PostWithCount[]> {
   const revision = await convex().query(api.live.revision, {});
   if (!cached || cached.revision !== revision || Date.now() - cached.at > LIST_MS) {
-    const entry = { revision, at: Date.now(), posts: convex().query(api.posts.list, { secret, includeAll: false }) };
+    const entry = { revision, at: Date.now(), posts: convex().query(api.posts.list, { secret, includeAll: false }).then(forGuests) };
     entry.posts.catch(() => { if (cached === entry) cached = null; });
     cached = entry;
   }
@@ -58,6 +62,7 @@ const convexDb: Db = {
     return likes;
   },
   setStatus: (id, status) => convex().mutation(api.posts.setStatus, { secret, id, status }),
+  setHighlight: (id, highlight) => convex().mutation(api.posts.setHighlight, { secret, id, highlight }),
   remove: (id) => convex().mutation(api.posts.remove, { secret, id }),
   listComments: (postId) => convex().query(api.comments.list, { secret, postId }),
   async allComments() {
@@ -121,7 +126,7 @@ const localDb: Db = {
     const counts = new Map<string, number>();
     for (const c of comments) counts.set(c.post_id, (counts.get(c.post_id) ?? 0) + 1);
     return posts
-      .filter((p) => includeAll || p.status === "approved")
+      .filter((p) => includeAll || (p.status === "approved" && p.type !== "audio"))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((p) => ({ ...p, comment_count: counts.get(p.id) ?? 0 }));
   },
@@ -147,6 +152,13 @@ const localDb: Db = {
     return mutate((posts) => {
       const p = posts.find((x) => x.id === id);
       if (p) p.status = status;
+      return Boolean(p);
+    });
+  },
+  setHighlight(id, highlight) {
+    return mutate((posts) => {
+      const p = posts.find((x) => x.id === id);
+      if (p) p.highlight = highlight;
       return Boolean(p);
     });
   },
@@ -210,6 +222,7 @@ export function toPost(r: PostWithCount): Post {
     likes: r.likes,
     commentCount: r.comment_count ?? 0,
     status: r.status,
+    highlight: Boolean(r.highlight),
     createdAt: r.created_at,
   };
 }

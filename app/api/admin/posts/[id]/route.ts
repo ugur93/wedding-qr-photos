@@ -10,7 +10,11 @@ const STATUSES: PostStatus[] = ["approved", "pending", "hidden"];
 export async function PATCH(req: Request, { params }: Ctx) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await params;
-  const { status } = await req.json().catch(() => ({}));
+  const { status, highlight } = await req.json().catch(() => ({}));
+  if (typeof highlight === "boolean") {
+    const ok = await db.setHighlight(id, highlight);
+    return ok ? NextResponse.json({ ok }) : NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   if (!STATUSES.includes(status)) return NextResponse.json({ error: "Bad status" }, { status: 400 });
   const ok = await db.setStatus(id, status);
   return ok ? NextResponse.json({ ok }) : NextResponse.json({ error: "Not found" }, { status: 404 });
